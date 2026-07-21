@@ -1,0 +1,26 @@
+name: Docker CI
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  docker:
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker compose build
+
+      - name: Start containers
+        run: docker compose up -d
+
+      - name: Check containers
+        run: docker ps
+
+      - name: Stop containers
+        run: docker compose down
