@@ -1,3 +1,3 @@
 export function home(req, res) {
-    res.render("index");
+    res.render("./pages/index");
 }
