@@ -1,7 +1,7 @@
 var fileLength = -1;
 
 self.onmessage = (event) => {
-    const { words } = event.data;
+    const { words, cap} = event.data;
     fileLength=words.length
     getMaximumEntropy(words)
 };
@@ -59,20 +59,13 @@ function decodeWord(numbers) {
     );
 }
 function getMaximumEntropy(wordSet){
-    var maxEntropy=0;
     var word=""; 
     var bestOpeners=[]
     wordSet = encodeLettersToNumbers(wordSet)
     for(var guesse of wordSet){
         const entropy=getEntropyPattern(countPatterns(guesse, wordSet));
-        if(entropy>maxEntropy){
-            word=decodeWord(guesse);
-            maxEntropy=entropy
-            console.log("NEW MAX ENTROPY : "+maxEntropy+" | "+word)
-            bestOpeners.unshift([word, entropy.toFixed(2)]);
-            self.postMessage([word, entropy]); 
-        }
-        wordSet.splice(0, 1, guesse)
+        const word=decodeWord(guesse);
+        self.postMessage([word, entropy]); 
 
     }
     return bestOpeners;

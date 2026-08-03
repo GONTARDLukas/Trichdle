@@ -15,12 +15,15 @@ const caseColor=[]
 const colors = {0:"white", 1:"orange", 2:"green"}
 var bestOpeners = []
 var guesses = []
-var letterColor = {};
+wordLength=5;
+
+var letterColor =  {}
 var word = ""
 var error = "";
 var mostPossibleWords = []
+var mostPossibleWordsSorted = []
+
 var wordleData="";
-wordLength=5;
 
 var file = fetch("./data/valid-wordle-words.txt")
 .then(r=>r.text())
@@ -45,7 +48,8 @@ var file = fetch("./data/valid-wordle-words.txt")
     
     worker.onmessage = (event) => {
         console.log(event.data, event)
-        bestOpeners.unshift(event.data);
+        bestOpeners.push(event.data);
+        bestOpeners.sort((a,b) => b[1]-a[1])
         clearCanvas();
 
         update()    
@@ -59,6 +63,8 @@ var file = fetch("./data/valid-wordle-words.txt")
 for(var i=0;i<wordLength; i++){
     caseColor.push(0);
 }
+
+console.log(letterColor)
 for(var i=0;i<maxGuesses; i++){
     gridState.push([...caseColor]);
 }
@@ -69,12 +75,13 @@ canvas.addEventListener("click", (e) => {
         const caseIndex = wordLength-1-(-((x-canvas.width/2)/(letterCaseSize+spacing)-1)<0?-1:-((x-canvas.width/2)/(letterCaseSize+spacing)-1) | 0)
         if(caseIndex>=0 && caseIndex<wordLength){
             if(word.length>=caseIndex){
-                if(letterColor[word.charAt(caseIndex)] && letterColor[word.charAt(caseIndex)].length>1){
-                    letterColor[word.charAt(caseIndex)]=0
-                } else if(letterColor[word.charAt(caseIndex)] && letterColor[word.charAt(caseIndex)]==1) {
-                    letterColor[word.charAt(caseIndex)]=[2, caseIndex]
+                letter = word.charAt(caseIndex) // [letter] => {letterIndex => color}
+                if(letterColor[letter]){
+                    letterColor[letter][caseIndex]=((letterColor[letter][caseIndex]||0) + 1)%3
+
                 } else {
-                    letterColor[word.charAt(caseIndex)]=1;
+                    letterColor[letter]={[caseIndex]:1};
+
                 }
             }
             update();
@@ -97,22 +104,18 @@ addEventListener("keydown", (event) => {
         if(word.length!=wordLength){
 
         } else if(guesses.length<maxGuesses){
+            for(var index=0; index<wordLength; index++){
+                var letter = word[index]
+                if(!letterColor[letter]){
+                    console.log("testing ",letter)
+                    letterColor[letter]={index:0}
+                }
+            }
             guesses.push(word);
             word="";
             
-            const worker = new Worker("/js/worker2.js");
 
-            worker.postMessage({
-                words:mostPossibleWords,
-            });
-            
-            worker.onmessage = (event) => {
-                console.log("response : ",event.data, event)
-
-                update()    
-            };
-            
-
+            drawBestOpeners
         } else {
 
         }
@@ -131,7 +134,6 @@ function update(){
     drawGrid(guesses.length, word, "grey");
     drawGuesses();
     writeWord(word,guesses.length);
-    drawProbableWord(10,mostPossibleWords)
     drawBestOpeners(10)
 }
 
@@ -149,12 +151,7 @@ function drawGrid(columnNumber, currentWord, colorRow) {
         
 
         if(currentWord.length>i && letterColor[ currentWord.charAt(i)]){
-            if(letterColor[ currentWord.charAt(i)].length>1 && letterColor[ currentWord.charAt(i)][1]==i){
-                ctx.fillStyle = colors[letterColor[currentWord.charAt(i)][0]]
-            } else {
-                ctx.fillStyle = colors[letterColor[currentWord.charAt(i)]]
-            
-            }
+            ctx.fillStyle = colors[letterColor[currentWord.charAt(i)][i]]
         }
         ctx.roundRect(canvas.width/2 - (letterCaseSize*(wordLength-1-i) + spacing*(wordLength-1-i)), columnNumber*(spaceBetweenGuesses+letterCaseSize)+80, letterCaseSize, letterCaseSize,2);
         ctx.fill();
@@ -185,17 +182,25 @@ function writeWord(currentWord, column) {
     }
 }
 function actualiseMostProbableWords(){
-    mostPossibleWords=[...file];
-    console.log("hmm")
     for(var letter in letterColor){
-        if(letterColor[letter].length>1 && letterColor[letter][0]==2){
-            mostPossibleWords = mostPossibleWords.filter(word => word[letterColor[letter][1]]==letter.toLowerCase())
-        } else if(letterColor[letter]==1){
-            mostPossibleWords = mostPossibleWords.filter(word => word.includes(letter.toLowerCase()))
-        } if(!letterColor[letter]) {
-            mostPossibleWords = mostPossibleWords.filter(word => !word.includes(letter.toLowerCase()))
-            console.log("test : ",mostPossibleWords)
+        var data = letterColor[letter]
+        for(var index in data){
+            const color = data[index]
+            console.log(color, index, letter)
+            switch(color){
+                case 0:
+                    bestOpeners = bestOpeners.filter(word => !word[0].includes(letter.toLowerCase()))
+                    break;
+                case 1:
+                    bestOpeners = bestOpeners.filter(word => word[0].includes(letter.toLowerCase()))
+                    bestOpeners = bestOpeners.filter(word => word[0].charAt(index)!=letter.toLowerCase())
 
+                    break;
+                case 2:
+                    bestOpeners = bestOpeners.filter(word => word[0].charAt(index)==letter.toLowerCase())
+
+                    break;
+            }
         }
     }
 }
