@@ -1,19 +1,21 @@
 const canvas = document.getElementById("canvas");
 canvas.style.width="100vw";
 canvas.style.height="100vh";
-
+var loading=0;
 canvas.width = canvas.clientWidth;
 canvas.height = canvas.clientHeight;
+const worker = new Worker("/js/worker.js");
+
 const ctx = canvas.getContext("2d");
 const spacing = 10; 
 const letterCaseSize = 64;
 const spaceBetweenGuesses=20;
 const maxGuesses=5;
 const fontSize=32;
-const gridState=[];
-const caseColor=[]
 const colors = {0:"white", 1:"orange", 2:"green"}
 var bestOpeners = []
+var bestOpenersBackup = []
+
 var guesses = []
 wordLength=5;
 
@@ -40,7 +42,6 @@ var file = fetch("./data/valid-wordle-words.txt")
     wordleData=lines;
     fileLength=file.length;
 
-    const worker = new Worker("/js/worker.js");
 
     worker.postMessage({
         words:file
@@ -48,10 +49,12 @@ var file = fetch("./data/valid-wordle-words.txt")
     
     worker.onmessage = (event) => {
         console.log(event.data, event)
-        bestOpeners.push(event.data);
+        bestOpeners.push(event.data.entropy);
+        bestOpenersBackup.push(event.data.entropy);
+
+        loading=event.data.loading;
         bestOpeners.sort((a,b) => b[1]-a[1])
         clearCanvas();
-
         update()    
     };
     
@@ -60,14 +63,7 @@ var file = fetch("./data/valid-wordle-words.txt")
 
 
 })
-for(var i=0;i<wordLength; i++){
-    caseColor.push(0);
-}
 
-console.log(letterColor)
-for(var i=0;i<maxGuesses; i++){
-    gridState.push([...caseColor]);
-}
 canvas.addEventListener("click", (e) => {
     var x = e.pageX-canvas.clientLeft - canvas.offsetLeft,
         y = e.pageY-canvas.clientTop - canvas.offsetTop;
@@ -102,8 +98,9 @@ addEventListener("keydown", (event) => {
         }
     } else if(event.key.toUpperCase()=="ENTER"){
         if(word.length!=wordLength){
-
-        } else if(guesses.length<maxGuesses){
+            error="Le mot entré doit posséder une longueur de "+wordLength+" caractères."
+        } else if(guesses.length<maxGuesses && loading==100){
+            error="";
             for(var index=0; index<wordLength; index++){
                 var letter = word[index]
                 if(!letterColor[letter]){
@@ -111,17 +108,32 @@ addEventListener("keydown", (event) => {
                     letterColor[letter]={index:0}
                 }
             }
+
             guesses.push(word);
             word="";
-            
+            actualiseMostProbableWords();
+            worker.postMessage({
+                words:bestOpeners.map(item => item[0])
+            });
+            bestOpeners=[]
+            worker.onmessage = (event) => {
+                console.log(event.data, event)
+                bestOpeners.push(event.data.entropy);
+                loading=event.data.loading;
+                bestOpeners.sort((a,b) => b[1]-a[1])
+                clearCanvas();
+                update()    
+            };
 
-            drawBestOpeners
-        } else {
+        } 
+        if(loading!=100){
+            error="Le chargement de la liste n'est pas encore aboutie. Veuillez patienter."
 
         }
-        actualiseMostProbableWords();
-        update()    
+        update()   
 
+
+        
         
     }
 
@@ -129,14 +141,32 @@ addEventListener("keydown", (event) => {
     update();
 
 })
+function reload(){
+    word="";
+    error="";
+    guesses=[]
+    letterColor=[]
+    bestOpeners=[...bestOpenersBackup].sort((a,b) => b[1]-a[1])
+    update();
+}
 function update(){
     clearCanvas();
     drawGrid(guesses.length, word, "grey");
     drawGuesses();
     writeWord(word,guesses.length);
+    drawErrorMessage();
     drawBestOpeners(10)
 }
+function drawErrorMessage(){
+    ctx.beginPath();
+    ctx.fillStyle="red";
+    ctx.font = "12px Arial";
+    const metrics = ctx.measureText(error);
 
+    ctx.fillText(error,canvas.width/2-metrics.width/2, 20);
+    ctx.fill();
+    ctx.stroke();
+}
 function clearCanvas(){
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
@@ -208,7 +238,7 @@ function drawBestOpeners(cap){
     ctx.beginPath();
     ctx.font = "25px Arial";
     ctx.fillStyle="black";
-    ctx.fillText("Meilleures ouvertures",20,40);
+    ctx.fillText("Meilleures ouvertures ("+loading+"%)",20,40);
     ctx.font = "20px Arial";
 
     ctx.fillText("Mots",20,100);
@@ -234,7 +264,6 @@ function drawBestOpeners(cap){
 
 }
 function drawProbableWord(max, wordList){
-    console.log("reload !")
     ctx.beginPath();
     ctx.font = "25px Arial";
     ctx.fillStyle="black";

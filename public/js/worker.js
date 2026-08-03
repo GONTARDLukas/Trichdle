@@ -62,13 +62,17 @@ function getMaximumEntropy(wordSet){
     var maxEntropy=0;
     var word=""; 
     var bestOpeners=[]
+    var index=1;
+    var wordSetLength=wordSet.length;
     wordSet = encodeLettersToNumbers(wordSet)
     for(var guesse of wordSet){
+        
         const entropy=getEntropyPattern(countPatterns(guesse, wordSet));
         word=decodeWord(guesse);
-        self.postMessage([word, entropy]); 
+        self.postMessage({entropy:[word, entropy], loading:(index/wordSetLength*100).toFixed(2)}); 
 
         //wordSet.splice(0, 1, guesse)
+        index++;
 
     }
     return bestOpeners;
