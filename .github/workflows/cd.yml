@@ -14,7 +14,7 @@ jobs:
 
       - name: Deploy
         run: |
-          ssh gonluk@51.83.36.122 << 'EOF
+          ssh gonluk@51.83.36.122 << 'EOF'
             mkdir /trichdle &&
             cd /trichdle &&
             git pull &&
