@@ -23,7 +23,7 @@ jobs:
             mkdir -p /trichdle
             cd /trichdle
             if [ ! -d .git ]; then
-              git clone <url-du-repo> .
+              git clone https://github.com/GONTARDLukas/Trichdle.git .
             else
               git pull
             fi
