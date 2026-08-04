@@ -20,8 +20,8 @@ jobs:
       - name: Deploy
         run: |
           ssh gonluk@51.83.36.122 << 'EOF'
-            mkdir -p /trichdle
-            cd /trichdle
+            mkdir -p ~/trichdle
+            cd ~/trichdle
             if [ ! -d .git ]; then
               git clone https://github.com/GONTARDLukas/Trichdle.git .
             else
