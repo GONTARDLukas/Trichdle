@@ -11,12 +11,22 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      
       - name: Configure SSH
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H 51.83.36.122 >> ~/.ssh/known_hosts
+      - name: Create env file
+        run: |
+          echo "${{ secrets.ENV_FILE }}" > .env
+          
+      - name: Copy env file
+        run: |
+          scp .env gonluk@51.83.36.122:~/trichdle/.env
+    
+      
       - name: Deploy
         run: |
           ssh gonluk@51.83.36.122 << 'EOF'
