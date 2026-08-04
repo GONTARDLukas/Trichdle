@@ -77,7 +77,7 @@ function getMaximumEntropy(wordSet){
     }
     return bestOpeners;
 }
-function getEntropyPattern(patternsNumber){
+function getEntropyPattern(patternsNumber){ 
     var E = 0;
     for(var number of patternsNumber){
         const probability=number/fileLength;
