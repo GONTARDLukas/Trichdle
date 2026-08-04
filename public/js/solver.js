@@ -64,7 +64,7 @@ var file = fetch("./data/valid-wordle-words.txt")
 
 })
 
-canvas.addEventListener("click", (e) => {
+canvas.addEventListener("click", (e) => { 
     var x = e.pageX-canvas.clientLeft - canvas.offsetLeft,
         y = e.pageY-canvas.clientTop - canvas.offsetTop;
     if(y>=guesses.length*(spaceBetweenGuesses+letterCaseSize)+80 && y<=guesses.length*(spaceBetweenGuesses+letterCaseSize)+letterCaseSize+80){
