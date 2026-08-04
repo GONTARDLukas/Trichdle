@@ -79,7 +79,7 @@ function getMaximumEntropy(wordSet){
 }
 function getEntropyPattern(patternsNumber){ 
     var E = 0;
-    for(var number of patternsNumber){
+    for(var number of patternsNumber){ 
         const probability=number/fileLength;
         const bit=Math.log2(1/probability);
         //console.log(number,probability, bit,patternsNumber)
